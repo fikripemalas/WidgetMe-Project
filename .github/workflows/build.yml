@@ -23,33 +23,48 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # GitHub's ubuntu-latest runner already includes Android SDK and cmdline-tools.
+      # Avoid android-actions/setup-android here: its default package list can request
+      # the obsolete SDK package "tools", which now fails with "Failed to find package 'tools'".
+      - name: Install required Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          fi
+          if [ -z "${SDKMANAGER:-}" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "sdkmanager tidak ditemukan di Android SDK runner"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Find and extract WidgetMe ZIP
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/widgetme-src"
-          mapfile -t zips < <(find "$GITHUB_WORKSPACE" -maxdepth 1 -type f -iname '*.zip' -printf '%p\n')
+          mapfile -t zips < <(find "$GITHUB_WORKSPACE" -maxdepth 1 -type f -iname '*.zip' -print)
           if [ "${#zips[@]}" -ne 1 ]; then
-            echo "Expected exactly one ZIP at repository root; found ${#zips[@]}"
+            echo "Harus ada tepat satu ZIP di root repository; ditemukan ${#zips[@]}"
             exit 1
           fi
           unzip -t "${zips[0]}"
           unzip -q "${zips[0]}" -d "$RUNNER_TEMP/widgetme-src"
           mapfile -t settings < <(find "$RUNNER_TEMP/widgetme-src" -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print)
           if [ "${#settings[@]}" -ne 1 ]; then
-            echo "Expected exactly one settings.gradle(.kts); found ${#settings[@]}"
+            echo "Harus ditemukan tepat satu settings.gradle(.kts); ditemukan ${#settings[@]}"
             exit 1
           fi
           project_dir="$(dirname "${settings[0]}")"
           if [ ! -f "$project_dir/app/build.gradle" ] && [ ! -f "$project_dir/app/build.gradle.kts" ]; then
-            echo "Android app module build.gradle(.kts) not found in $project_dir/app"
+            echo "File Gradle modul app tidak ditemukan di $project_dir/app"
             exit 1
           fi
           echo "PROJECT_DIR=$project_dir" >> "$GITHUB_ENV"
-          echo "Found project: $project_dir"
+          echo "Project ditemukan: $project_dir"
 
       - name: Restore signing keystore
         shell: bash
@@ -58,7 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${KEYSTORE_BASE64:-}" ]; then
-            echo "GitHub Actions Secret KEYSTORE_BASE64 is missing. Add it in Settings > Secrets and variables > Actions."
+            echo "Secret KEYSTORE_BASE64 belum dibuat di Settings > Secrets and variables > Actions"
             exit 1
           fi
           keyfile="$RUNNER_TEMP/widgetme-signing.p12"
