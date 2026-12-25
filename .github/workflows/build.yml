@@ -147,6 +147,19 @@ jobs:
           cp "$apk" "$GITHUB_WORKSPACE/output/WidgetMe-$VERSION.apk"
           echo "APK berhasil dibuat."
 
+      - name: Summarize compile errors
+        if: failure()
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/widgetme-gradle-build.log"
+          [ -f "$log" ] || exit 0
+          {
+            echo "## Error build"
+            echo '```'
+            grep -E '^e: |error:|What went wrong' -A2 "$log" | head -80 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
