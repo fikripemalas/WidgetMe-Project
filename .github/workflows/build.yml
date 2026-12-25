@@ -85,7 +85,14 @@ jobs:
             exit 1
           fi
 
+          version="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' "$project_dir/app/build.gradle.kts")"
+          if [ -z "$version" ]; then
+            echo "::error::versionName tidak ditemukan."
+            exit 1
+          fi
+
           echo "project_dir=$project_dir" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Project ditemukan: $project_dir"
 
       - name: Restore optional signing keystore
@@ -113,6 +120,7 @@ jobs:
         shell: bash
         env:
           PROJECT_DIR: ${{ steps.project.outputs.project_dir }}
+          VERSION: ${{ steps.project.outputs.version }}
         run: |
           set -uo pipefail
           mkdir -p "$GITHUB_WORKSPACE/output"
@@ -136,15 +144,15 @@ jobs:
             exit 1
           fi
 
-          cp "$apk" "$GITHUB_WORKSPACE/output/WidgetMe-0.5.0.apk"
+          cp "$apk" "$GITHUB_WORKSPACE/output/WidgetMe-$VERSION.apk"
           echo "APK berhasil dibuat."
 
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: WidgetMe-0.5.0-APK
-          path: output/WidgetMe-0.5.0.apk
+          name: WidgetMe-${{ steps.project.outputs.version }}-APK
+          path: output/WidgetMe-${{ steps.project.outputs.version }}.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -154,16 +162,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PROJECT_DIR: ${{ steps.project.outputs.project_dir }}
+          version: ${{ steps.project.outputs.version }}
         run: |
           set -euo pipefail
 
-          version="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' "$PROJECT_DIR/app/build.gradle.kts")"
-          if [ -z "$version" ]; then
-            echo "::error::versionName tidak ditemukan."
-            exit 1
-          fi
-          apk="$RUNNER_TEMP/WidgetMe-$version.apk"
-          cp "$GITHUB_WORKSPACE/output/WidgetMe-0.5.0.apk" "$apk"
+          apk="$GITHUB_WORKSPACE/output/WidgetMe-$version.apk"
           notes="$PROJECT_DIR/RELEASE_NOTES.md"
 
           if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
