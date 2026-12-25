@@ -199,7 +199,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: WidgetMe-build-log
+          name: WidgetMe-${{ steps.project.outputs.version }}-build-log
           path: ${{ runner.temp }}/widgetme-gradle-build.log
           if-no-files-found: ignore
           retention-days: 7
