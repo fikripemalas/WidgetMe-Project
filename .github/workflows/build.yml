@@ -177,8 +177,8 @@ jobs:
           PROJECT_DIR: ${{ steps.project.outputs.project_dir }}
         run: |
           mkdir -p "$RUNNER_TEMP/old"
-          gh release download v0.9.0 --pattern '*.apk' --dir "$RUNNER_TEMP/old" --repo "$GITHUB_REPOSITORY" \
-            || echo "::warning::Release v0.9.0 tidak ada; hanya versi baru yang diukur."
+          gh release download v0.10.0 --pattern '*.apk' --dir "$RUNNER_TEMP/old" --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning::Release v0.10.0 tidak ada; hanya versi baru yang diukur."
           cp "$PROJECT_DIR/tools/perf.sh" "$RUNNER_TEMP/perf.sh"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
